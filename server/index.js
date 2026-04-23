@@ -38,7 +38,7 @@ app.get('/', (req, res) => {
   res.json({
     ok: true,
     name: 'Segwitz KB API',
-    docs: 'Use /api/test, /api/documents, or /api/supabase-test',
+    docs: 'Use /api/test, /api/me, /api/my-documents, or /api/supabase-test',
   })
 })
 
@@ -114,7 +114,7 @@ app.get('/api/my-documents', requireAuth, async (req, res) => {
 })
 
 // Create document from Upload page
-app.post('/api/documents', async (req, res) => {
+app.post('/api/documents', requireAuth, async (req, res) => {
   try {
     const title = String(req.body?.title || '').trim()
     const content = String(req.body?.content || '').trim()
@@ -125,7 +125,7 @@ app.post('/api/documents', async (req, res) => {
 
     const { data, error } = await supabase
       .from('documents')
-      .insert([{ title, content }])
+      .insert([{ title, content, user_id: req.user.id }])
       .select('*')
       .single()
 
@@ -140,7 +140,7 @@ app.post('/api/documents', async (req, res) => {
 })
 
 // Update a document by id
-app.patch('/api/documents/:id', async (req, res) => {
+app.patch('/api/documents/:id', requireAuth, async (req, res) => {
   try {
     const id = Number(req.params.id)
     const title = String(req.body?.title || '').trim()
@@ -157,6 +157,7 @@ app.patch('/api/documents/:id', async (req, res) => {
       .from('documents')
       .update({ title, content })
       .eq('id', id)
+      .eq('user_id', req.user.id)
       .select('*')
       .single()
 
@@ -171,7 +172,7 @@ app.patch('/api/documents/:id', async (req, res) => {
 })
 
 // Delete a document by id
-app.delete('/api/documents/:id', async (req, res) => {
+app.delete('/api/documents/:id', requireAuth, async (req, res) => {
   try {
     const id = Number(req.params.id)
 
@@ -183,6 +184,7 @@ app.delete('/api/documents/:id', async (req, res) => {
       .from('documents')
       .delete()
       .eq('id', id)
+      .eq('user_id', req.user.id)
 
     if (error) {
       return res.status(400).json({ error: error.message })

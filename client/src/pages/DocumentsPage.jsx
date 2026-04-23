@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getApiBaseUrl } from '../lib/apiBaseUrl'
+import { useAuth } from '../context/AuthContext'
 
 function DocumentsPage() {
   const [rows, setRows] = useState([])
@@ -10,10 +11,15 @@ function DocumentsPage() {
   const [editContent, setEditContent] = useState('')
   const [actionLoading, setActionLoading] = useState(false)
   const apiBaseUrl = getApiBaseUrl()
+  const { accessToken } = useAuth()
 
   const loadDocuments = async () => {
     try {
-      const response = await fetch(`${apiBaseUrl}/api/documents`)
+      const response = await fetch(`${apiBaseUrl}/api/my-documents`, {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      })
       const payload = await response.json()
 
       if (!response.ok) {
@@ -29,8 +35,9 @@ function DocumentsPage() {
   }
 
   useEffect(() => {
+    if (!accessToken) return
     loadDocuments()
-  }, [apiBaseUrl])
+  }, [apiBaseUrl, accessToken])
 
   const startEdit = (row) => {
     setEditingId(row.id)
@@ -55,7 +62,10 @@ function DocumentsPage() {
     try {
       const response = await fetch(`${apiBaseUrl}/api/documents/${id}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
         body: JSON.stringify({
           title: editTitle.trim(),
           content: editContent.trim(),
@@ -85,6 +95,9 @@ function DocumentsPage() {
     try {
       const response = await fetch(`${apiBaseUrl}/api/documents/${id}`, {
         method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
       })
       const payload = await response.json()
 

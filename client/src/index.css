@@ -32,6 +32,7 @@ body {
 .navbar-links {
   display: flex;
   gap: 1rem;
+  align-items: center;
 }
 
 .navbar-links a {
@@ -41,6 +42,20 @@ body {
 
 .navbar-links a:hover {
   color: #ffffff;
+}
+
+.nav-button {
+  border: 1px solid #93c5fd;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: #e5e7eb;
+  padding: 0.35rem 0.6rem;
+  cursor: pointer;
+}
+
+.nav-button:hover {
+  color: #ffffff;
+  border-color: #ffffff;
 }
 
 .app-body {
@@ -188,4 +203,8 @@ body {
 
 .form-success {
   color: #15803d;
+}
+
+.login-page {
+  max-width: 560px;
 }

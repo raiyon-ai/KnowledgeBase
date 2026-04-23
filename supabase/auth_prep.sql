@@ -1,16 +1,9 @@
 -- Auth-ready setup for documents ownership
 -- Run this in Supabase SQL Editor.
 
--- 1) Add owner column
 alter table public.documents
 add column if not exists user_id uuid references auth.users(id) on delete cascade;
 
--- 2) Backfill existing rows to a known user if needed (optional)
--- update public.documents
--- set user_id = 'PUT-USER-UUID-HERE'
--- where user_id is null;
-
--- 3) Enable RLS and owner-based policies
 alter table public.documents enable row level security;
 
 drop policy if exists "documents_select_own" on public.documents;

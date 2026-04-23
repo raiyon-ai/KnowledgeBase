@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getApiBaseUrl } from '../lib/apiBaseUrl'
+import { useAuth } from '../context/AuthContext'
 
 function UploadPage() {
   const [title, setTitle] = useState('')
@@ -10,6 +11,7 @@ function UploadPage() {
   const [success, setSuccess] = useState('')
   const navigate = useNavigate()
   const apiBaseUrl = getApiBaseUrl()
+  const { accessToken } = useAuth()
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -20,12 +22,19 @@ function UploadPage() {
       setError('Title is required')
       return
     }
+    if (!accessToken) {
+      setError('You must be signed in to upload documents')
+      return
+    }
 
     setLoading(true)
     try {
       const response = await fetch(`${apiBaseUrl}/api/documents`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
         body: JSON.stringify({
           title: title.trim(),
           content: content.trim(),
