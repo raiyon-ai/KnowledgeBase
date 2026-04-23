@@ -5,28 +5,100 @@ function DocumentsPage() {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [editingId, setEditingId] = useState(null)
+  const [editTitle, setEditTitle] = useState('')
+  const [editContent, setEditContent] = useState('')
+  const [actionLoading, setActionLoading] = useState(false)
   const apiBaseUrl = getApiBaseUrl()
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const response = await fetch(`${apiBaseUrl}/api/documents`)
-        const payload = await response.json()
+  const loadDocuments = async () => {
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/documents`)
+      const payload = await response.json()
 
-        if (!response.ok) {
-          throw new Error(payload.error || `Request failed (${response.status})`)
-        }
-
-        setRows(Array.isArray(payload.data) ? payload.data : [])
-      } catch (e) {
-        setError(e.message || 'Failed to load documents')
-      } finally {
-        setLoading(false)
+      if (!response.ok) {
+        throw new Error(payload.error || `Request failed (${response.status})`)
       }
-    }
 
-    load()
+      setRows(Array.isArray(payload.data) ? payload.data : [])
+    } catch (e) {
+      setError(e.message || 'Failed to load documents')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadDocuments()
   }, [apiBaseUrl])
+
+  const startEdit = (row) => {
+    setEditingId(row.id)
+    setEditTitle(row.title || '')
+    setEditContent(row.content || '')
+    setError('')
+  }
+
+  const cancelEdit = () => {
+    setEditingId(null)
+    setEditTitle('')
+    setEditContent('')
+  }
+
+  const handleUpdate = async (id) => {
+    setError('')
+    if (!editTitle.trim()) {
+      setError('Title is required')
+      return
+    }
+    setActionLoading(true)
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/documents/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: editTitle.trim(),
+          content: editContent.trim(),
+        }),
+      })
+      const payload = await response.json()
+
+      if (!response.ok) {
+        throw new Error(payload.error || `Update failed (${response.status})`)
+      }
+
+      setRows((prev) => prev.map((row) => (row.id === id ? payload.data : row)))
+      cancelEdit()
+    } catch (e) {
+      setError(e.message || 'Failed to update document')
+    } finally {
+      setActionLoading(false)
+    }
+  }
+
+  const handleDelete = async (id) => {
+    const confirmed = window.confirm('Delete this document?')
+    if (!confirmed) return
+
+    setError('')
+    setActionLoading(true)
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/documents/${id}`, {
+        method: 'DELETE',
+      })
+      const payload = await response.json()
+
+      if (!response.ok) {
+        throw new Error(payload.error || `Delete failed (${response.status})`)
+      }
+
+      setRows((prev) => prev.filter((row) => row.id !== id))
+    } catch (e) {
+      setError(e.message || 'Failed to delete document')
+    } finally {
+      setActionLoading(false)
+    }
+  }
 
   return (
     <section>
@@ -39,10 +111,62 @@ function DocumentsPage() {
       {!loading && !error && rows.length > 0 && (
         <ul className="documents-list">
           {rows.map((row) => (
-            <li key={row.id ?? JSON.stringify(row)}>
-              <strong>{row.title ?? '(no title)'}</strong>
-              {row.created_at && (
-                <span className="documents-meta"> · {row.created_at}</span>
+            <li key={row.id ?? JSON.stringify(row)} className="document-item">
+              {editingId === row.id ? (
+                <div className="document-edit-form">
+                  <input
+                    type="text"
+                    value={editTitle}
+                    onChange={(event) => setEditTitle(event.target.value)}
+                    disabled={actionLoading}
+                  />
+                  <textarea
+                    rows={3}
+                    value={editContent}
+                    onChange={(event) => setEditContent(event.target.value)}
+                    disabled={actionLoading}
+                  />
+                  <div className="document-actions">
+                    <button
+                      type="button"
+                      onClick={() => handleUpdate(row.id)}
+                      disabled={actionLoading}
+                    >
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      className="button-muted"
+                      onClick={cancelEdit}
+                      disabled={actionLoading}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <strong>{row.title ?? '(no title)'}</strong>
+                    {row.created_at && (
+                      <span className="documents-meta"> · {row.created_at}</span>
+                    )}
+                  </div>
+                  {row.content && <p className="documents-content">{row.content}</p>}
+                  <div className="document-actions">
+                    <button type="button" onClick={() => startEdit(row)} disabled={actionLoading}>
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="button-danger"
+                      onClick={() => handleDelete(row.id)}
+                      disabled={actionLoading}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </>
               )}
             </li>
           ))}
